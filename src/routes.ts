@@ -439,6 +439,9 @@ export default async function routes(app: FastifyTypedInstance) {
                 400: z.object({
                     mensagem: z.string()
                 }),
+                401: z.object({
+                    mensagem: z.string()
+                }),
                 403: z.object({
                     mensagem: z.string()
                 }),
@@ -682,6 +685,9 @@ Aguarde o envio do cronograma em PDF e a lista de habilidades do Currículo Paul
         }
 
         console.log('Resposta obtida');
+
+        console.log(response.text);
+        
         
         return reply.status(200).send({
             mensagem: "Resposta obtida com sucesso",
