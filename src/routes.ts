@@ -638,7 +638,7 @@ Preparação:
 Aguarde o envio do cronograma em PDF e a lista de habilidades do Currículo Paulista para iniciar a análise.`,
                 }
             ],
-            responseJsonSchema: zodToJsonSchema(ResponseAiSchema)
+            responseSchema: zodToJsonSchema(ResponseAiSchema) as any
         };
 
         const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
