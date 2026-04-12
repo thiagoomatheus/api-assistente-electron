@@ -39,7 +39,7 @@ export type AsaasClient = {
 
 export const ResponseAiSchema = z.array(z.object({
   dia: z.string(),
-  materia: z.enum(["LINGUA PORTUGUESA", "MATEMATICA", "HISTORIA", "GEOGRAFIA", "CIENCIAS", "ARTES"]),
+  materia: z.enum(["LINGUA PORTUGUESA", "MATEMATICA", "HISTORIA", "GEOGRAFIA", "CIENCIAS", "ARTE"]),
   descricao: z.string(),
   habilidades: z.array(z.string()),
 }))
