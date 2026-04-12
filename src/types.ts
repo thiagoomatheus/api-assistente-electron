@@ -1,5 +1,6 @@
 import { RawServerDefault, RawRequestDefaultExpression, RawReplyDefaultExpression, FastifyBaseLogger, FastifyInstance } from "fastify";
 import { ZodTypeProvider } from "fastify-type-provider-zod";
+import z from "zod";
 
 export type FastifyTypedInstance = FastifyInstance<
     RawServerDefault,
@@ -35,3 +36,10 @@ export type AsaasClient = {
   observations: string,
   foreignCustomer: boolean
 }
+
+export const ResponseAiSchema = z.array(z.object({
+  dia: z.string(),
+  materia: z.enum(["LINGUA PORTUGUESA", "MATEMATICA", "HISTORIA", "GEOGRAFIA", "CIENCIAS", "ARTES"]),
+  descricao: z.string(),
+  habilidades: z.array(z.string()),
+}))

@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { AsaasClient, FastifyTypedInstance } from "./types";
+import { AsaasClient, FastifyTypedInstance, ResponseAiSchema } from "./types";
 import jwt from "jsonwebtoken";
 import { prisma } from "./utils/prisma";
 import { differenceInSeconds } from "date-fns";
 import { authenticateJWT } from "./hooks/auth";
-import { ContentListUnion, GenerateContentConfig, GoogleGenAI, Type } from "@google/genai";
+import { ContentListUnion, GenerateContentConfig, GoogleGenAI } from "@google/genai";
+import zodToJsonSchema from "zod-to-json-schema";
 
 export default async function routes(app: FastifyTypedInstance) {
 
@@ -439,7 +440,7 @@ export default async function routes(app: FastifyTypedInstance) {
                 400: z.object({
                     mensagem: z.string()
                 }),
-                401: z.object({
+                    401: z.object({
                     mensagem: z.string()
                 }),
                 403: z.object({
@@ -599,11 +600,11 @@ export default async function routes(app: FastifyTypedInstance) {
         const config: GenerateContentConfig = {
             responseMimeType: 'application/json',
             thinkingConfig: {
-            thinkingBudget: 8000,
-        },
-        systemInstruction: [
-            {
-            text: `Você é um(a) assistente experiente no preenchimento de diários de classe, com foco na identificação precisa de habilidades do Currículo Paulista a partir da descrição das aulas. Sua tarefa é analisar um cronograma semanal em PDF, consolidar as informações por dia e matéria, extrair os dados relevantes para o diário de classe e omitir da saída os dias que não possuírem aulas de Componentes Curriculares válidos.
+                thinkingBudget: 8000,
+            },
+            systemInstruction: [
+                {
+                text: `Você é um(a) assistente experiente no preenchimento de diários de classe, com foco na identificação precisa de habilidades do Currículo Paulista a partir da descrição das aulas. Sua tarefa é analisar um cronograma semanal em PDF, consolidar as informações por dia e matéria, extrair os dados relevantes para o diário de classe e omitir da saída os dias que não possuírem aulas de Componentes Curriculares válidos.
 Tarefa:
 Irei fornecer a você duas informações essenciais:
 Cronograma de Aulas em PDF: Este documento possui múltiplas páginas e detalha a rotina de aulas por dia, matéria e período ("Aula 1", "Aula 2", etc.) para um período específico (geralmente de segunda a sexta-feira).
@@ -637,18 +638,7 @@ Preparação:
 Aguarde o envio do cronograma em PDF e a lista de habilidades do Currículo Paulista para iniciar a análise.`,
                 }
             ],
-            responseSchema: {
-                type: Type.ARRAY,
-                items: {
-                    type: Type.OBJECT,
-                    properties: {
-                    dia: { type: Type.STRING },
-                    materia: { type: Type.STRING },
-                    descricao: { type: Type.STRING },
-                    habilidades: { type: Type.ARRAY, items: { type: Type.STRING } },
-                    },
-                }
-            }
+            responseJsonSchema: zodToJsonSchema(ResponseAiSchema)
         };
 
         const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
@@ -677,6 +667,8 @@ Aguarde o envio do cronograma em PDF e a lista de habilidades do Currículo Paul
             contents,
         });
 
+        console.log('Resposta obtida');
+
         if (!response.text) {
             console.log('Resposta vazia');
             return reply.status(500).send({
@@ -684,10 +676,16 @@ Aguarde o envio do cronograma em PDF e a lista de habilidades do Currículo Paul
             });
         }
 
-        console.log('Resposta obtida');
+        const recipe = ResponseAiSchema.safeParse(JSON.parse(response.text));
+
+        if (!recipe.success) {
+            console.log('Resposta com formato inválido');
+            return reply.status(500).send({
+                mensagem: "Resposta com formato inválido",
+            });
+        }
 
         console.log(response.text);
-        
         
         return reply.status(200).send({
             mensagem: "Resposta obtida com sucesso",
