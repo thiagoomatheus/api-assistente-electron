@@ -589,22 +589,23 @@ export default async function routes(app: FastifyTypedInstance) {
         }
     }, async (req, reply) => {
 
-        const url = req.url;
-
-        console.log(`Iniciando rota ${url}`);
-
-        const { cronograma, materias } = req.body
-
-        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-
-        const config: GenerateContentConfig = {
-            responseMimeType: 'application/json',
-            thinkingConfig: {
-                thinkingBudget: 8000,
-            },
-            systemInstruction: [
-                {
-                text: `Você é um(a) assistente experiente no preenchimento de diários de classe, com foco na identificação precisa de habilidades do Currículo Paulista a partir da descrição das aulas. Sua tarefa é analisar um cronograma semanal em PDF, consolidar as informações por dia e matéria, extrair os dados relevantes para o diário de classe e omitir da saída os dias que não possuírem aulas de Componentes Curriculares válidos.
+        try {
+            const url = req.url;
+    
+            console.log(`Iniciando rota ${url}`);
+    
+            const { cronograma, materias } = req.body
+    
+            const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    
+            const config: GenerateContentConfig = {
+                responseMimeType: 'application/json',
+                thinkingConfig: {
+                    thinkingBudget: 8000,
+                },
+                systemInstruction: [
+                    {
+                    text: `Você é um(a) assistente experiente no preenchimento de diários de classe, com foco na identificação precisa de habilidades do Currículo Paulista a partir da descrição das aulas. Sua tarefa é analisar um cronograma semanal em PDF, consolidar as informações por dia e matéria, extrair os dados relevantes para o diário de classe e omitir da saída os dias que não possuírem aulas de Componentes Curriculares válidos.
 Tarefa:
 Irei fornecer a você duas informações essenciais:
 Cronograma de Aulas em PDF: Este documento possui múltiplas páginas e detalha a rotina de aulas por dia, matéria e período ("Aula 1", "Aula 2", etc.) para um período específico (geralmente de segunda a sexta-feira).
@@ -636,60 +637,67 @@ Apresente a resposta em um formato organizado (como uma lista de objetos JSON ou
 
 Preparação:
 Aguarde o envio do cronograma em PDF e a lista de habilidades do Currículo Paulista para iniciar a análise.`,
-                }
-            ],
-            responseSchema: zodToJsonSchema(ResponseAiSchema) as any
-        };
-
-        const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
-        const contents: ContentListUnion = [
-            {
-            role: 'user',
-            parts: [
-                {
-                    text: JSON.stringify(materias),
-                },
-                {
-                    inlineData: {
-                        mimeType: 'application/pdf',
-                        data: cronograma,
                     }
-                }
-            ],
-            },
-        ];
-
-        console.log('Enviar para IA');
-
-        const response = await ai.models.generateContent({
-            model,
-            config,
-            contents,
-        });
-
-        console.log('Resposta obtida');
-
-        if (!response.text) {
-            console.log('Resposta vazia');
+                ],
+                responseSchema: zodToJsonSchema(ResponseAiSchema) as any
+            };
+    
+            const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+            const contents: ContentListUnion = [
+                {
+                role: 'user',
+                parts: [
+                    {
+                        text: JSON.stringify(materias),
+                    },
+                    {
+                        inlineData: {
+                            mimeType: 'application/pdf',
+                            data: cronograma,
+                        }
+                    }
+                ],
+                },
+            ];
+    
+            console.log('Enviar para IA');
+    
+            const response = await ai.models.generateContent({
+                model,
+                config,
+                contents,
+            });
+    
+            console.log('Resposta obtida');
+    
+            if (!response.text) {
+                console.log('Resposta vazia');
+                return reply.status(500).send({
+                    mensagem: "Erro ao obter resposta",
+                });
+            }
+    
+            const recipe = ResponseAiSchema.safeParse(JSON.parse(response.text));
+    
+            if (!recipe.success) {
+                console.log('Resposta com formato inválido');
+                return reply.status(500).send({
+                    mensagem: "Resposta com formato inválido",
+                });
+            }
+    
+            console.log(response.text);
+            
+            return reply.status(200).send({
+                mensagem: "Resposta obtida com sucesso",
+                dados: JSON.parse(response.text)
+            });
+        } catch (error) {
+            console.error(error);
             return reply.status(500).send({
-                mensagem: "Erro ao obter resposta",
+                mensagem: "Erro ao processar solicitação",
             });
         }
 
-        const recipe = ResponseAiSchema.safeParse(JSON.parse(response.text));
-
-        if (!recipe.success) {
-            console.log('Resposta com formato inválido');
-            return reply.status(500).send({
-                mensagem: "Resposta com formato inválido",
-            });
-        }
-
-        console.log(response.text);
-        
-        return reply.status(200).send({
-            mensagem: "Resposta obtida com sucesso",
-            dados: JSON.parse(response.text)
-        });
     });
 }
