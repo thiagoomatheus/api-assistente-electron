@@ -4,7 +4,7 @@ import jwt from "jsonwebtoken";
 import { prisma } from "./utils/prisma";
 import { differenceInSeconds } from "date-fns";
 import { authenticateJWT } from "./hooks/auth";
-import { ContentListUnion, GenerateContentConfig, GoogleGenAI } from "@google/genai";
+import { ContentListUnion, GenerateContentConfig, GoogleGenAI, Type } from "@google/genai";
 import zodToJsonSchema from "zod-to-json-schema";
 
 export default async function routes(app: FastifyTypedInstance) {
@@ -633,13 +633,28 @@ Mantenha a Coerência: As habilidades selecionadas para a entrada consolidada de
 Selecione apenas os códigos fornecidos: Não invente ou sugira códigos de habilidades que não estejam na lista fornecida.
 Currículo Paulista: As habilidades a serem selecionadas são do Currículo Paulista, e não da BNCC.
 Formato de Resposta:
-Apresente a resposta em um formato organizado (como uma lista de objetos JSON ou similar) que contenha uma entrada para cada matéria (exceto EPA e Educação Física) em cada dia da semana EM QUE HOUVE AULA VÁLIDA. A lista deve estar ordenada cronologicamente por dia. Também, no campo matéria utilize os nomes das matérias em letra maiúscula e sem acentos.
+Apresente a resposta em um formato organizado (JSON) que contenha uma entrada para cada matéria (exceto EPA e Educação Física) em cada dia da semana EM QUE HOUVE AULA VÁLIDA. A lista deve estar ordenada cronologicamente por dia. Também, no campo matéria utilize os nomes das matérias em letra maiúscula e sem acentos. 
 
 Preparação:
 Aguarde o envio do cronograma em PDF e a lista de habilidades do Currículo Paulista para iniciar a análise.`,
                     }
                 ],
-                responseSchema: zodToJsonSchema(ResponseAiSchema) as any
+                responseSchema: {
+                    type: Type.ARRAY,
+                    items: {
+                        type: Type.OBJECT,
+                        properties: {
+                            dia: { type: Type.STRING },
+                            materia: { type: Type.STRING },
+                            descricao: { type: Type.STRING },
+                            habilidades: { 
+                                type: Type.ARRAY,
+                                items: { type: Type.STRING }
+                             }
+                        },
+                        required: ['dia', 'materia', 'descricao', 'habilidades']
+                    }
+                }
             };
     
             const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
