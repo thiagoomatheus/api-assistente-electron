@@ -648,7 +648,7 @@ Aguarde o envio do cronograma em PDF e a lista de habilidades do Currículo Paul
             }
         };
 
-        const model = 'gemini-flash-latest';
+        const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
         const contents: ContentListUnion = [
             {
             role: 'user',
