@@ -1,11 +1,11 @@
 # Stage 1: build
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 
 WORKDIR /app
 
-RUN npm install -g pnpm
+RUN npm install -g pnpm@12.29.0
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY prisma ./prisma/
@@ -16,7 +16,7 @@ ENV DATABASE_URL=$DATABASE_URL
 RUN npx prisma generate
 
 # Stage 2: runtime
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 
